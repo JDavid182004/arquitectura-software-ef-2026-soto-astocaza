@@ -1,14 +1,10 @@
-FROM maven:3.9.11-eclipse-temurin-21 AS build
-WORKDIR /build
-COPY pom.xml .
-COPY maven-render-settings.xml /build/maven-settings.xml
-RUN mvn -B -U -s /build/maven-settings.xml -DskipTests dependency:go-offline
-COPY src ./src
-RUN mvn -B -U -s /build/maven-settings.xml -Dmaven.test.skip=true package
+# Artefacto p�blico generado por GitHub Actions tras aprobar todas las pruebas.
+# Para compilar �ntegramente desde fuentes: docker build -f Dockerfile.fuentes .
 FROM eclipse-temurin:21-jre
 RUN groupadd --system app && useradd --system --gid app app
 WORKDIR /app
-COPY --from=build /build/target/soporte-ef-1.0.0.jar app.jar
+ADD https://github.com/JDavid182004/arquitectura-software-ef-2026-soto-astocaza/releases/download/render-runtime-v1/soporte-ef-1.0.0.jar /app/app.jar
+RUN chmod 644 /app/app.jar
 USER app
 EXPOSE 8080
 ENTRYPOINT ["java","-XX:MaxRAMPercentage=60","-XX:ActiveProcessorCount=2","-jar","app.jar"]
