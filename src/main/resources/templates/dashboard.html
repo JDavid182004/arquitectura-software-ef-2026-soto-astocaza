@@ -1,0 +1,12 @@
+<!DOCTYPE html><html lang="es" xmlns:th="http://www.thymeleaf.org"><head th:replace="~{fragments :: head('Dashboard')}"></head><body><header th:replace="~{fragments :: nav}"></header><main>
+<div class="heading"><div><div class="eyebrow">Centro de operaciones</div><h1>Una vista clara de la atención.</h1><p class="muted">Solicitudes, prioridades e ingresos actualizados desde la base de datos.</p></div><a class="button" th:href="@{/solicitudes/nueva}">+ Nueva solicitud</a></div>
+<div class="grid">
+ <div class="card metric"><small>Solicitudes registradas</small><div class="number" th:text="${d.totalSolicitudes}">0</div><p>Total de registros visibles</p></div>
+ <div class="card metric"><small>Prioridad alta abierta</small><div class="number" th:text="${d.urgentesCriticasAbiertas}">0</div><p>Urgentes y críticas sin cerrar</p></div>
+ <div class="card metric"><small>Solicitudes resueltas</small><div class="number" th:text="${d.porEstado[T(pe.edu.soporte.flujo.Estado).RESUELTA]}">0</div><p>Atenciones completadas</p></div>
+ <div class="card metric"><small>Ingresos por resolución</small><div class="number money" style="font-size:28px" th:text="'S/ ' + ${#numbers.formatDecimal(d.ingresosResueltos,1,2,'POINT')}">S/ 0.00</div><p>Solo solicitudes resueltas</p></div>
+</div>
+<div class="two"><section class="card"><h2>Distribución por estado</h2><div class="barrow" th:each="e : ${d.porEstado}"><span th:text="${#strings.replace(e.key,'_',' ')}"></span><div class="track"><div class="bar" th:style="'width:' + ${d.totalSolicitudes==0 ? 0 : e.value*100.0/d.totalSolicitudes} + '%'"></div></div><strong th:text="${e.value}"></strong></div></section>
+<section class="card"><h2>Carga actual por técnico</h2><p class="muted">Asignadas, en atención y en espera.</p><div class="barrow" th:each="c : ${d.cargaPorTecnico}"><span th:text="${c.nombre}"></span><div class="track"><div class="bar" style="background:#6288bc" th:style="'width:' + ${d.totalSolicitudes==0 ? 0 : c.solicitudes*100.0/d.totalSolicitudes} + '%;background:#6288bc'"></div></div><strong th:text="${c.solicitudes}"></strong></div></section></div>
+<div class="card row"><div style="flex:1"><h2 style="margin-bottom:5px">Del registro a la resolución</h2><span class="muted">Cada cambio conserva su historial y verifica la versión de la solicitud.</span></div><a class="button secondary" th:href="@{/solicitudes}">Gestionar solicitudes →</a></div>
+</main><footer th:replace="~{fragments :: footer}"></footer></body></html>

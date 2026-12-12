@@ -1,0 +1,559 @@
+{
+  "info": {
+    "name": "Soporte EF - SOTO ASTOCAZA",
+    "description": "Casos reales MVC/API. Ejecutar en orden sobre base demo. baseUrl sin /api. Reportes locales no acreditan producción.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    }
+  ],
+  "item": [
+    {
+      "name": "01 - Crear cliente de prueba",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/clientes",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"nombre\": \"Cliente Postman EF\", \"documento\": \"PM{{runId}}\", \"correo\": \"postman@example.com\", \"tipo\": \"CORPORATIVO\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set(\"runId\",Date.now().toString());",
+              "pm.collectionVariables.set(\"idemKey\",\"pm-\"+pm.collectionVariables.get(\"runId\"));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set(\"clienteId\",pm.response.json().id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 - Documento duplicado",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/clientes",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"nombre\": \"Duplicado\", \"documento\": \"PM{{runId}}\", \"correo\": \"duplicado@example.com\", \"tipo\": \"REGULAR\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 - Listar clientes",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/clientes"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Contiene cliente creado\",()=>pm.expect(pm.response.json().some(c=>c.id==pm.collectionVariables.get(\"clienteId\"))).to.be.true);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 - Técnicos disponibles",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/tecnicos"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const t=pm.response.json().find(t=>t.activo && [\"SOFTWARE\",\"AMBAS\"].includes(t.especialidad));",
+              "pm.test(\"Técnico compatible disponible\",()=>pm.expect(t).to.exist);",
+              "if(t)pm.collectionVariables.set(\"tecnicoId\",t.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 - Creación válida y cálculo",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{idemKey}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/solicitudes",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"clienteId\": {{clienteId}}, \"tipo\": \"SOFTWARE\", \"equipos\": 3, \"prioridad\": \"CRITICA\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "const s=pm.response.json();",
+              "pm.test(\"Total independiente 223.90\",()=>pm.expect(s.costoTotal).to.eql(223.9));",
+              "pm.collectionVariables.set(\"solicitudId\",s.id);",
+              "pm.collectionVariables.set(\"version\",s.version);",
+              "pm.collectionVariables.set(\"codigo\",s.codigo);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 - Repetición de clave mismo ID",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{idemKey}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/solicitudes",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"clienteId\": {{clienteId}}, \"tipo\": \"SOFTWARE\", \"equipos\": 3, \"prioridad\": \"CRITICA\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Mismo ID\",()=>pm.expect(pm.response.json().id).to.eql(Number(pm.collectionVariables.get(\"solicitudId\"))));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "07 - Clave con otro contenido",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{idemKey}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/solicitudes",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"clienteId\": {{clienteId}}, \"tipo\": \"SOFTWARE\", \"equipos\": 4, \"prioridad\": \"CRITICA\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "08 - Cantidad inválida",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{idemKey}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/solicitudes",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"clienteId\": {{clienteId}}, \"tipo\": \"SOFTWARE\", \"equipos\": 0, \"prioridad\": \"CRITICA\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "09 - ID inexistente",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/solicitudes/9223372036854775807"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "10 - Falta Idempotency-Key",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/solicitudes",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"clienteId\": {{clienteId}}, \"tipo\": \"SOFTWARE\", \"equipos\": 3, \"prioridad\": \"CRITICA\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "11 - Tipo inválido",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{idemKey}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/solicitudes",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"clienteId\": {{clienteId}}, \"tipo\": \"OTRO\", \"equipos\": 3, \"prioridad\": \"CRITICA\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "12 - Salto inválido",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/solicitudes/{{solicitudId}}/estado",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"destino\": \"RESUELTA\", \"version\": {{version}}, \"detalle\": \"Salto no permitido\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "13 - Transición válida",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/solicitudes/{{solicitudId}}/estado",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"destino\": \"ASIGNADA\", \"version\": {{version}}, \"tecnicoId\": {{tecnicoId}}, \"detalle\": \"Asignación Postman\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set(\"versionAnterior\",pm.collectionVariables.get(\"version\"));",
+              "pm.collectionVariables.set(\"version\",pm.response.json().version);",
+              "pm.test(\"Asignada\",()=>pm.expect(pm.response.json().estado).to.eql(\"ASIGNADA\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "14 - Versión obsoleta",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/solicitudes/{{solicitudId}}/estado",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"destino\":\"EN_ATENCION\",\"version\":{{versionAnterior}},\"detalle\":\"Versión vieja\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "15 - Filtros combinados",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/solicitudes?estado=ASIGNADA&prioridad=CRITICA&clienteId={{clienteId}}&tecnicoId={{tecnicoId}}&page=0&size=10"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Un resultado\",()=>pm.expect(pm.response.json().totalElements).to.eql(1));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "16 - Historial sin rechazos duplicados",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/solicitudes/{{solicitudId}}/historial"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Registro y una transición\",()=>pm.expect(pm.response.json()).to.have.lengthOf(2));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "17 - Dashboard dinámico",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/dashboard"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Indicadores presentes\",()=>pm.expect(pm.response.json()).to.have.keys(\"totalSolicitudes\",\"porEstado\",\"urgentesCriticasAbiertas\",\"ingresosResueltos\",\"cargaPorTecnico\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "18 - Registro API aparece en la web",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/solicitudes/{{solicitudId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Web contiene código de API\",()=>pm.expect(pm.response.text()).to.include(pm.collectionVariables.get(\"codigo\")));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,48 @@
+name: Compilacion y pruebas PostgreSQL
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: soporte_test
+          POSTGRES_USER: soporte
+          # Credencial desechable del contenedor CI; nunca usar en hosting.
+          POSTGRES_PASSWORD: test-only-ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U soporte -d soporte_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 15
+    env:
+      TEST_DB_URL: jdbc:postgresql://localhost:5432/soporte_test
+      TEST_DB_USER: soporte
+      TEST_DB_PASSWORD: test-only-ci
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Compilar y ejecutar pruebas contra PostgreSQL real
+        run: sh mvnw -B verify
+      - name: Conservar resultados JUnit
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: junit-postgresql
+          path: target/surefire-reports/

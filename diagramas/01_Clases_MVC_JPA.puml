@@ -1,0 +1,109 @@
+@startuml
+!pragma layout smetana
+skinparam backgroundColor white
+skinparam classAttributeIconSize 0
+skinparam defaultFontName Arial
+skinparam packageStyle rectangle
+skinparam classBackgroundColor #F3F8FA
+skinparam classBorderColor #167F87
+skinparam ArrowColor #41576C
+title Soporte EF - Arquitectura de clases MVC, servicios y persistencia
+package controller {
+ class WebController {
++inicio()
++solicitudes()
++estado()
+}
+ class ApiController {
++crear()
++estado()
++dashboard()
+}
+}
+package service {
+ class CatalogoService {
++guardarCliente()
++guardarTecnico()
++eliminarCliente()
++eliminarTecnico()
+}
+ class SolicitudService {
++crear(entrada, clave)
++cambiarEstado(id, entrada)
++editar(id, entrada)
++listar(filtro, page, size)
++dashboard()
+}
+}
+package repository {
+ interface ClienteRepository
+ interface TecnicoRepository
+ interface SolicitudRepository
+ interface HistorialRepository
+ interface IdempotenciaRepository
+}
+package entity {
+ class Cliente {
+id: Long
+nombre: String
+documento: String {unique}
+correo: String
+tipo: TipoCliente
+}
+ class Tecnico {
+id: Long
+nombre: String
+especialidad: Especialidad
+activo: boolean
+}
+ class Solicitud {
+id: Long
+codigo: String {unique}
+tipo: TipoServicio
+equipos: int
+prioridad: Prioridad
+costoTotal: BigDecimal
+estado: Estado
+fechaRegistro: Instant
+version: Long {@Version}
+eliminada: boolean
+}
+ class HistorialEstado {
+id: UUID
+estadoAnterior: Estado
+estadoNuevo: Estado
+detalle: String
+fechaCambio: Instant
+}
+ class ClaveIdempotencia {
+clave: String {PK}
+huella: String {SHA-256}
+}
+}
+WebController --> CatalogoService
+WebController --> SolicitudService
+ApiController --> CatalogoService
+ApiController --> SolicitudService
+CatalogoService --> ClienteRepository
+CatalogoService --> TecnicoRepository
+CatalogoService --> SolicitudRepository
+SolicitudService --> SolicitudRepository
+SolicitudService --> HistorialRepository
+SolicitudService --> IdempotenciaRepository
+SolicitudService --> ClienteRepository
+SolicitudService --> TecnicoRepository
+ClienteRepository ..> Cliente
+TecnicoRepository ..> Tecnico
+SolicitudRepository ..> Solicitud
+HistorialRepository ..> HistorialEstado
+IdempotenciaRepository ..> ClaveIdempotencia
+Cliente "1" <-- "0..*" Solicitud : cliente
+Tecnico "0..1" <-- "0..*" Solicitud : tecnico
+Solicitud "1" <-- "1..*" HistorialEstado : solicitud
+Solicitud "1" <-- "1" ClaveIdempotencia : solicitud
+note bottom of SolicitudService
+ @Transactional: estado e historial atómicos.
+ @Version + versión esperada: concurrencia optimista.
+ PostgreSQL advisory lock + PK: idempotencia simultánea.
+end note
+@enduml

@@ -1,0 +1,51 @@
+@startuml
+skinparam backgroundColor white
+skinparam defaultFontName Arial
+skinparam sequenceArrowColor #167F87
+skinparam participantBackgroundColor #F3F8FA
+title Asignación válida: REGISTRADA -> ASIGNADA
+actor "Cliente web / API" as UI
+participant "Controller" as C
+participant "SolicitudService" as S
+database "Repositories / PostgreSQL" as DB
+participant "ContextoSolicitud" as CTX
+participant "Registrada : EstadoSolicitud" as ST
+participant "PublicadorTransiciones" as PUB
+participant "AuditoriaTransicion" as AUD
+participant "NotificacionCliente" as NOTI
+participant "NotificadorAdapter" as AD
+participant "NotificadorLegacy" as LEG
+UI -> C: PATCH /api/solicitudes/{id}/estado\nASIGNADA, version=0, tecnicoId
+C -> S: cambiarEstado(id, DTO validado)
+activate S
+note over S,DB: Inicio de transacción @Transactional
+S -> DB: cargar solicitud
+DB --> S: REGISTRADA, version=0
+S -> S: comparar versión esperada
+S -> CTX: crear(REGISTRADA, tecnico=null)
+S -> CTX: cambiar(id, CambioEstado, correo, reloj)
+CTX -> ST: transicionar(contexto, cambio)
+ST -> ST: verificar destino y técnico obligatorio
+ST -> CTX: asignar(tecnicoId)
+CTX --> S: evento(UUID, anterior, nuevo, fecha)
+S -> DB: buscar técnico activo y compatible
+DB --> S: técnico válido
+S -> DB: UPDATE solicitud\nWHERE id=? AND version=0\nSET estado=ASIGNADA, version=1
+S -> DB: INSERT historial con mismo UUID del evento
+S -> S: publicar evento Spring
+note over S,DB: COMMIT: solicitud e historial quedan persistidos
+S -> PUB: evento entregado AFTER_COMMIT
+PUB -> AUD: recibir(evento) - registro en log
+PUB -> NOTI: recibir(evento)
+NOTI -> AD: notificar(correo,mensaje)
+AD -> LEG: enviar(destino,texto)
+LEG -> LEG: System.out.println(destino + texto)\nSimulación sin correo real
+S --> C: SolicitudSalida (estado=ASIGNADA, version=1)
+deactivate S
+C --> UI: HTTP 200
+note over S,PUB
+ Rechazo de regla o versión obsoleta: HTTP 409, sin evento.
+ Fallo al guardar historial: ROLLBACK de ambas escrituras.
+ Los observadores no se ejecutan si no hubo COMMIT.
+end note
+@enduml

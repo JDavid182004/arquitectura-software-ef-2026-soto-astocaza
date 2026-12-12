@@ -1,0 +1,83 @@
+@startuml
+!pragma layout smetana
+skinparam backgroundColor white
+skinparam classAttributeIconSize 0
+skinparam defaultFontName Arial
+skinparam classBackgroundColor #F3F8FA
+skinparam classBorderColor #167F87
+title Soporte EF - Cálculo, State, Adapter y Observer
+class SolicitudService
+class CalculadoraCostos {
++calcular(tipo, equipos, prioridad, corporativo): Desglose
+}
+class ContextoSolicitud {
+-actual: EstadoSolicitud
+-tecnicoId: Long
++cambiar(id, cambio, correo, reloj): EventoTransicion
+}
+interface EstadoSolicitud {
++codigo(): Estado
++transicionar(contexto, cambio)
+}
+abstract class EstadoBase {
+#aceptar(contexto,cambio,permitidos)
+#motivo(cambio)
+#exigir(condicion,mensaje)
+}
+class Registrada
+class Asignada
+class EnAtencion
+class EnEspera
+class Resuelta
+class Cancelada
+class EventoTransicion <<record>> {
+id: UUID
+solicitudId: Long
+anterior: Estado
+nuevo: Estado
+fecha: Instant
+}
+interface ApplicationEventPublisher
+class PublicadorTransiciones {
++publicar(evento)
+AFTER_COMMIT
+}
+interface ObservadorTransicion {
++recibir(evento)
+}
+class NotificacionCliente
+class AuditoriaTransicion
+interface Notificador {
++notificar(destino,mensaje)
+}
+class NotificadorAdapter {
++notificar(destino,mensaje)
+}
+class NotificadorLegacy {
++enviar(destino,texto)
+}
+SolicitudService --> CalculadoraCostos
+SolicitudService ..> ContextoSolicitud : crea por transición
+ContextoSolicitud o--> EstadoSolicitud : estado actual
+EstadoBase ..|> EstadoSolicitud
+Registrada --|> EstadoBase
+Asignada --|> EstadoBase
+EnAtencion --|> EstadoBase
+EnEspera --|> EstadoBase
+Resuelta --|> EstadoBase
+Cancelada --|> EstadoBase
+ContextoSolicitud ..> EventoTransicion : devuelve si acepta
+SolicitudService --> ApplicationEventPublisher : publishEvent
+ApplicationEventPublisher ..> PublicadorTransiciones : entrega tras COMMIT
+PublicadorTransiciones o--> "2" ObservadorTransicion : suscriptores
+NotificacionCliente ..|> ObservadorTransicion
+AuditoriaTransicion ..|> ObservadorTransicion
+NotificacionCliente --> Notificador
+NotificadorAdapter ..|> Notificador
+NotificadorAdapter --> NotificadorLegacy : delega sin modificar
+note bottom of PublicadorTransiciones
+ Un evento por transición persistida.
+ Rollback o rechazo: ningún observador ejecutado.
+ Auditoría durable adicional: HistorialEstado en la transacción.
+end note
+@enduml

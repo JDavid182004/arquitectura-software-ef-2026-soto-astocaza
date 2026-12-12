@@ -1,0 +1,30 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: soporte
+      POSTGRES_USER: soporte
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Defina DB_PASSWORD en .env}
+    volumes:
+      - soporte_data:/var/lib/postgresql/data
+    ports:
+      - "127.0.0.1:5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U soporte -d soporte"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+  app:
+    build: .
+    ports:
+      - "8080:8080"
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/soporte
+      DB_USER: soporte
+      DB_PASSWORD: ${DB_PASSWORD}
+      DEMO_ENABLED: ${DEMO_ENABLED:-true}
+    depends_on:
+      db:
+        condition: service_healthy
+volumes:
+  soporte_data:

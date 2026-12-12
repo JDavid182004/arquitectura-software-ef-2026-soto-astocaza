@@ -1,0 +1,4 @@
+<!DOCTYPE html><html lang="es" xmlns:th="http://www.thymeleaf.org"><head th:fragment="head(titulo)"><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title th:text="${titulo} + ' | Soporte EF'">Soporte EF</title><link rel="icon" type="image/svg+xml" th:href="@{/favicon.svg}"><link rel="stylesheet" th:href="@{/app.css}"></head><body>
+<header th:fragment="nav"><a class="brand" th:href="@{/}">SOPORTE<span> / EF</span></a><nav><a th:href="@{/}">Dashboard</a><a th:href="@{/solicitudes}">Solicitudes</a><a th:href="@{/clientes}">Clientes</a><a th:href="@{/tecnicos}">Técnicos</a></nav></header>
+<footer th:fragment="footer">Arquitectura de Software · SOTO ASTOCAZA · Datos de demostración ficticios · Moneda: soles peruanos</footer>
+</body></html>

@@ -1,0 +1,15 @@
+# Plantilla opcional. Revisar plan, región y costo en la cuenta antes de crear recursos.
+services:
+  - type: web
+    name: soporte-ef-soto-astocaza
+    runtime: docker
+    healthCheckPath: /api/dashboard
+    envVars:
+      - key: DB_URL
+        sync: false
+      - key: DB_USER
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: DEMO_ENABLED
+        value: "true"
