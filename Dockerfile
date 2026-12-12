@@ -1,9 +1,10 @@
 FROM maven:3.9.11-eclipse-temurin-21 AS build
 WORKDIR /build
 COPY pom.xml .
-RUN mvn -B -DskipTests dependency:go-offline
+COPY maven-render-settings.xml /build/maven-settings.xml
+RUN mvn -B -U -s /build/maven-settings.xml -DskipTests dependency:go-offline
 COPY src ./src
-RUN mvn -B -Dmaven.test.skip=true package
+RUN mvn -B -U -s /build/maven-settings.xml -Dmaven.test.skip=true package
 FROM eclipse-temurin:21-jre
 RUN groupadd --system app && useradd --system --gid app app
 WORKDIR /app
