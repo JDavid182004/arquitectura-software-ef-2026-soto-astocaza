@@ -1,4 +1,4 @@
-# Soporte EF - SOTO ASTOCAZA
+# Soporte EF - SOTO ASTOCAZA, JHONATAN DAVID
 
 Aplicación Java 21 / Spring Boot 3.5.8 / Thymeleaf / JPA / PostgreSQL. MVC y API utilizan CatalogoService y SolicitudService.
 
@@ -59,7 +59,7 @@ La idempotencia persiste una huella SHA-256 normalizada y una clave única; el b
 
 El Dockerfile sirve MVC y API en el mismo proceso. `PORT` respeta el puerto del proveedor. Definir DB_URL con URL JDBC de PostgreSQL persistente y `?sslmode=require` cuando lo exija el proveedor. Nunca usar el sistema de archivos efímero del contenedor como base de datos.
 
-La publicación HTTPS, el repositorio público y las pruebas en producción están pendientes del acceso del estudiante a sus cuentas. Consultar `documentacion/hosting/README.md`. Esta aplicación académica utiliza datos ficticios y no incorpora autenticación; antes de usar datos reales se requieren control de acceso y protección de formularios.
+El [repositorio público](https://github.com/JDavid182004/arquitectura-software-ef-2026-soto-astocaza) está disponible y [GitHub Actions](https://github.com/JDavid182004/arquitectura-software-ef-2026-soto-astocaza/actions/runs/49027281201) pasó las 53 pruebas. La publicación HTTPS de la aplicación y las pruebas en producción están pendientes del acceso al hosting. Consultar `documentacion/hosting/README.md`. Esta aplicación académica utiliza datos ficticios y no incorpora autenticación; antes de usar datos reales se requieren control de acceso y protección de formularios.
 
 
 El JAR compilado, los informes PDF y las evidencias se distribuyen en el ZIP del examen. Este repositorio contiene los fuentes y pruebas reproducibles.
