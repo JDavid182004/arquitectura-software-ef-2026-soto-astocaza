@@ -1,15 +1,27 @@
-# Plantilla opcional. Revisar plan, región y costo en la cuenta antes de crear recursos.
+# Despliegue del examen: web Java y PostgreSQL separados, ambos en plan gratuito.
 services:
   - type: web
-    name: soporte-ef-soto-astocaza
+    name: ef-arquitectura-soto-astocaza
     runtime: docker
+    plan: free
+    region: oregon
+    branch: main
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
     healthCheckPath: /api/dashboard
+    autoDeployTrigger: 'off'
     envVars:
-      - key: DB_URL
-        sync: false
-      - key: DB_USER
-        sync: false
-      - key: DB_PASSWORD
-        sync: false
+      - key: RENDER_DATABASE_URL
+        fromDatabase:
+          name: ef-arquitectura-postgres
+          property: connectionString
       - key: DEMO_ENABLED
-        value: "true"
+        value: 'true'
+databases:
+  - name: ef-arquitectura-postgres
+    plan: free
+    region: oregon
+    postgresMajorVersion: '16'
+    databaseName: soporte
+    user: soporte
+    ipAllowList: []

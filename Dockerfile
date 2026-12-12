@@ -10,4 +10,4 @@ WORKDIR /app
 COPY --from=build /build/target/soporte-ef-1.0.0.jar app.jar
 USER app
 EXPOSE 8080
-ENTRYPOINT ["java","-XX:MaxRAMPercentage=70","-jar","app.jar"]
+ENTRYPOINT ["java","-XX:MaxRAMPercentage=60","-XX:ActiveProcessorCount=2","-jar","app.jar"]
